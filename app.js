@@ -56,6 +56,29 @@ document.querySelectorAll("[data-full]").forEach((b) => { const im = b.querySele
 $("zClose").onclick = () => zoom.close(); zoom.addEventListener("click", (e) => { if (e.target !== $("zImg")) zoom.close(); });
 document.querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => { list = WORKS; show(b.dataset.play); }));
 
+/* AI 순환: 한 바퀴 돌며 다음 도구로 넘어간다 */
+const AI = [
+  ["claude", "svg", "Claude", "기획과 개발", "기획과 대본을 잡고, 사이트와 편집 작업을 코드로 만듭니다.", [0, 3, 4, 5, 6]],
+  ["gpt", "svg", "GPT", "이미지와 앱", "인물과 장소의 기준 이미지를 만들고, Codex로 앱을 개발합니다.", [2, 5]],
+  ["gemini", "svg", "Gemini", "자료와 시안", "자료를 찾아 정리하고, 배경과 제품 시안을 빠르게 뽑습니다.", [0, 2]],
+  ["newtake", "svg", "뉴테이크 AI", "장면 설계", "인물, 장소, 목소리를 장면에 연결해 드라마 컷을 만듭니다.", [1]],
+  ["higgsfield", "png", "힉스필드", "영상 생성", "카메라 움직임이 필요한 광고와 영상 컷을 만듭니다.", [1, 2]],
+  ["suno", "png", "Suno AI", "음악", "뮤직비디오 노래와 배경음악을 만들어 편집으로 넘깁니다.", [1, 3]],
+];
+const USES = [["기획과 대본", "컷 대본, 방송 원고, 광고 문구"], ["영상 제작", "드라마, 정보 영상, 광고"], ["디자인", "방송 화면, 배너, 광고 소재"], ["편집", "자막, 모션그래픽, 합성"], ["사이트 개발", "포트폴리오, 자사몰 이벤트 페이지"], ["앱 개발", "자사몰 앱 화면, 라이브 운영 도우미"], ["보안 점검", "공개 전 개인정보와 코드 확인"]];
+const ring = $("ring"), useEls = USES.map(([t, v]) => { const n = el("li", {}, el("b", { textContent: t }), el("span", { textContent: v })); $("uses").append(n); return n; });
+const stops = AI.map(([id, ext, name], i) => { const r = (i / AI.length) * 2 * Math.PI - Math.PI / 2, b = el("button", { type: "button", className: "stop" }, el("img", { src: `img/ai/${id}.${ext}`, alt: "", width: 64, height: 64 }), el("span", { textContent: name })); b.style.left = 50 + 38 * Math.cos(r) + "%"; b.style.top = 50 + 38 * Math.sin(r) + "%"; if (i === 1 || i === 5) b.classList.add("up"); b.onclick = () => { held = true; $("hub").setAttribute("aria-live", "polite"); goAI(i); }; ring.append(b); return b; });
+let ai = -1, held = false, seen = false;
+function goAI(i) {
+  const back = i === 0 && ai === AI.length - 1; ai = i; const [, , name, step, text, u] = AI[i];
+  stops.forEach((b, k) => b.setAttribute("aria-pressed", k === i)); useEls.forEach((n, k) => n.classList.toggle("on", u.includes(k)));
+  $("hStep").textContent = step; $("hName").textContent = name; $("hDo").textContent = text;
+  if (back) { $("run").style.strokeDashoffset = 0; setTimeout(() => { if (ai === 0) { $("run").classList.add("cut"); $("run").style.strokeDashoffset = 100; void $("run").getBoundingClientRect(); $("run").classList.remove("cut"); } }, 900); }
+  else $("run").style.strokeDashoffset = 100 - (i / AI.length) * 100;
+}
+goAI(0);
+if (!calm) { new IntersectionObserver((e) => (seen = e[0].isIntersecting), { threshold: 0.4 }).observe(ring); setInterval(() => { if (seen && !held && !document.hidden && !ring.matches(":hover")) goAI((ai + 1) % AI.length); }, 3200); }
+
 /* 방송 달력: 칸 하나가 방송한 하루 */
 const wall = $("wall"), NC = 20, NR = Math.ceil(DAYS.length / NC), WD = "일월화수목금토"; let di = DAYS.length - 4, dTimer = 0;
 const dText = (d) => { const m = +d.slice(0, 2), n = +d.slice(2); return `${m}월 ${n}일 ${WD[new Date(2026, m - 1, n).getDay()]}요일`; };
